@@ -81,9 +81,19 @@ class Control2WorldInference:
             from megatron.core import parallel_state
 
             distributed.init()
+            # TODO: Get num_attention_heads from model config
+            num_attention_heads: int = 16
+
+            a2a_size = math.gcd(self.context_parallel_size, num_attention_heads)
+            p2p_size = max(1, self.context_parallel_size // a2a_size)
+            hierarchical_context_parallel_sizes = [a2a_size, p2p_size] if args.hierarchical_cp else None
 
             # pyrefly: ignore  # bad-argument-type
-            parallel_state.initialize_model_parallel(context_parallel_size=args.context_parallel_size)
+            parallel_state.initialize_model_parallel(
+                context_parallel_size=args.context_parallel_size,
+                hierarchical_context_parallel_sizes=hierarchical_context_parallel_sizes,
+            )
+
             process_group = parallel_state.get_context_parallel_group()
             self.device_rank = distributed.get_rank(process_group)
 
@@ -131,6 +141,9 @@ class Control2WorldInference:
             use_cp_wan=args.enable_parallel_tokenizer,
             wan_cp_grid=args.parallel_tokenizer_grid,
             benchmark_timer=self.benchmark_timer if args.benchmark else None,
+            use_cuda_graphs=args.use_cuda_graph,
+            cfg_parallel=args.cfg_parallel,
+            hierarchical_cp=args.hierarchical_cp,
             config_file=args.config_file,
         )
 

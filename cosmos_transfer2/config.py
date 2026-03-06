@@ -251,6 +251,12 @@ class CommonSetupArguments(pydantic.BaseModel):
     The second number represents the splitting factor in width dimension.
     The latent dimensions of the image or video need to be divisible by these values.
     """
+    use_cuda_graph: bool = False
+    """Use CUDA graph for inference."""
+    cfg_parallel: bool = False
+    """Parallelize Classifier Free Guidance."""
+    hierarchical_cp: bool = False
+    """Use hierarchical CP algorithm (a2a + p2p) for inference."""
 
     @cached_property
     def enable_guardrails(self) -> bool:
